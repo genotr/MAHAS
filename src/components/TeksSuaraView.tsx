@@ -72,7 +72,7 @@ const NoteCard = React.memo(function NoteCard({ note, onOpen, onEdit, onDelete }
   return (
     <div
       onClick={() => onOpen(note)}
-      className="bg-[#fdfdfe] p-4 rounded-card border border-white shadow-card flex flex-col gap-3 hover:border-pink-100 transition-colors duration-150 cursor-pointer text-left"
+      className="bg-[#fdfdfe] p-4 rounded-card border border-white shadow-card flex flex-col gap-3 hover:border-slate-200 transition-colors duration-150 cursor-pointer text-left"
       style={{ contentVisibility: "auto", containIntrinsicSize: "auto 232px" }}
     >
       {/* Ikon + topik/mata kuliah + tanggal */}
@@ -106,13 +106,13 @@ const NoteCard = React.memo(function NoteCard({ note, onOpen, onEdit, onDelete }
             {tags.slice(0, 2).map((tg) => (
               <span
                 key={tg}
-                className="px-2.5 h-6 inline-flex items-center bg-pink-50 text-[#FF2D75] border border-pink-200 rounded-full text-xs font-bold"
+                className="px-2.5 h-6 inline-flex items-center bg-slate-100 text-slate-600 rounded-full text-xs font-bold"
               >
                 #{tg}
               </span>
             ))}
             {tags.length > 2 && (
-              <span className="px-2 h-6 inline-flex items-center bg-slate-100 text-slate-600 rounded-full text-xs font-bold">
+              <span className="px-2 h-6 inline-flex items-center bg-white border border-slate-200 text-slate-500 rounded-full text-xs font-bold">
                 +{tags.length - 2}
               </span>
             )}
@@ -125,9 +125,9 @@ const NoteCard = React.memo(function NoteCard({ note, onOpen, onEdit, onDelete }
         <button
           type="button"
           onClick={() => onOpen(note)}
-          className="flex-1 min-w-0 h-9 px-3 rounded-xl bg-pink-50 hover:bg-pink-100 text-[#FF2D75] border border-pink-200 text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-2"
+          className="flex-1 min-w-0 h-9 px-3 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-2"
         >
-          <BookOpen size={14} className="shrink-0" />
+          <BookOpen size={14} className="shrink-0 text-[#FF2D75]" />
           <span className="truncate">Baca Catatan Lengkap</span>
         </button>
         <button
