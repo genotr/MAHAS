@@ -6,7 +6,7 @@ import {
   FileText, Copy, Edit, Trash2, Bold, Italic, Underline, Strikethrough, 
   List, ListOrdered, Highlighter, Quote, Calendar, User, Save, X, BookOpen, Volume2, AudioLines,
   BarChart2, Clock, Award, Upload, AlertTriangle, ExternalLink, Pause, Play,
-  ChevronDown, ChevronLeft, ChevronRight, Tag, Minus, Maximize2, Minimize2, Check, GraduationCap
+  ChevronDown, ChevronLeft, ChevronRight, Tag, Minus, Maximize2, Minimize2, Check
 } from "lucide-react";
 import { AgendaItem, CalendarNote, AcademicCourse } from "../types";
 
@@ -98,7 +98,7 @@ const NoteCard = React.memo(function NoteCard({ note, onOpen, onEdit, onDelete }
       {/* Dosen + label */}
       <div className="flex items-center justify-between gap-3">
         <span className="inline-flex items-center gap-1.5 min-w-0 text-xs font-semibold text-slate-700">
-          <GraduationCap size={15} className="text-slate-500 shrink-0" />
+          <User size={15} className="text-slate-500 shrink-0" />
           <span className="truncate">{note.lecturerName || "-"}</span>
         </span>
         {tags.length > 0 && (
