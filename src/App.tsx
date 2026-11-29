@@ -109,20 +109,32 @@ export function AppDashboard() {
   }, []);
 
   React.useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
+    // Perubahan variabel CSS di elemen akar memaksa browser menghitung ulang gaya seluruh halaman,
+    // jadi dibatasi maksimal sekali per frame dan dihentikan saat pop up terbuka (halaman sedang diburamkan).
+    let raf = 0;
+    let lastX = 0;
+    let lastY = 0;
+    const apply = () => {
+      raf = 0;
       // normalized percentage coordinates from center of viewport (-1 to 1)
-      const x = (e.clientX - window.innerWidth / 2) / (window.innerWidth / 2);
-      const y = (e.clientY - window.innerHeight / 2) / (window.innerHeight / 2);
-      
+      const x = (lastX - window.innerWidth / 2) / (window.innerWidth / 2);
+      const y = (lastY - window.innerHeight / 2) / (window.innerHeight / 2);
       const root = document.getElementById("campushub_root");
       if (root) {
         root.style.setProperty("--mouse-x", `${x}`);
         root.style.setProperty("--mouse-y", `${y}`);
       }
     };
-    window.addEventListener("mousemove", handleMouseMove);
+    const handleMouseMove = (e: MouseEvent) => {
+      if (document.documentElement.classList.contains("modal-open")) return;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      if (!raf) raf = requestAnimationFrame(apply);
+    };
+    window.addEventListener("mousemove", handleMouseMove, { passive: true });
     return () => {
       window.removeEventListener("mousemove", handleMouseMove);
+      if (raf) cancelAnimationFrame(raf);
     };
   }, []);
 
@@ -768,6 +780,9 @@ export function AppDashboard() {
         }
       }
 
+      // Saat pop up terbuka, pintasan pindah menu dinonaktifkan
+      if (document.documentElement.classList.contains("modal-open")) return;
+
       // Check for Alt key combination
       if (event.altKey && !event.ctrlKey && !event.metaKey) {
         const key = event.key.toLowerCase();
@@ -1030,7 +1045,7 @@ export function AppDashboard() {
                   if (isProfile) {
                     buttonBgStyle = "text-[#0369a1] bg-[#e0f2fe] border-[#bae6fd] hover:border-pink-300 hover:bg-pink-50 hover:text-[#FF2D75] hover:shadow-none";
                   } else if (isSuaraTeks) {
-                    buttonBgStyle = "text-pink-600 bg-pink-50/70 border-pink-200 hover:border-pink-400 hover:bg-pink-100/90 hover:text-[#FF2D75] shadow-none transition-all duration-300";
+                    buttonBgStyle = "text-slate-800 bg-white border-slate-200/60 hover:border-pink-300 hover:bg-white hover:text-[#FF2D75] shadow-none transition-all duration-300";
                   } else {
                     buttonBgStyle = "text-slate-800 bg-[#f1f5fb] border-slate-200/60 hover:border-pink-300 hover:bg-pink-50 hover:text-[#FF2D75] hover:shadow-none";
                   }
@@ -1051,7 +1066,7 @@ export function AppDashboard() {
                     className={`w-full flex items-center ${isIconOnly ? "justify-center px-2 gap-0" : "gap-3 px-3.5"} py-2.5 min-h-11 text-[13px] font-black rounded-inner text-left transition-none cursor-pointer border ${buttonBgStyle} relative overflow-visible`}
                   >
                     <div className="relative flex items-center justify-center shrink-0">
-                      <Icon size={isIconOnly ? 18 : 15} className={isActive ? "text-white" : (isProfile ? "text-[#0284c7]" : (isSuaraTeks ? "text-pink-600" : "text-slate-500"))} />
+                      <Icon size={isIconOnly ? 18 : 15} className={isActive ? "text-white" : (isProfile ? "text-[#0284c7]" : "text-slate-500")} />
                       {isSuaraTeks && (
                         <Sparkle 
                           size={10} 
