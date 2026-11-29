@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect, useRef, startTransition } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, startTransition } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
 import { 
@@ -6,7 +6,7 @@ import {
   FileText, Copy, Edit, Trash2, Bold, Italic, Underline, Strikethrough, 
   List, ListOrdered, Highlighter, Quote, Calendar, User, Save, X, BookOpen, Volume2, AudioLines,
   BarChart2, Clock, Award, Upload, AlertTriangle, ExternalLink, Pause, Play,
-  ChevronDown, ChevronLeft, ChevronRight, Tag, Minus, Maximize2, Minimize2, Check
+  ChevronDown, ChevronLeft, ChevronRight, Tag, Minus, Maximize2, Minimize2, Check, GraduationCap
 } from "lucide-react";
 import { AgendaItem, CalendarNote, AcademicCourse } from "../types";
 
@@ -41,6 +41,117 @@ export const AiTranscribeAudioIcon = ({
     <path d="M7 13H11" />
   </svg>
 );
+
+/**
+ * ===== LATAR POP UP: blur gaussian yang ringan di semua perangkat =====
+ * Tidak memakai backdrop-filter (yang dihitung ulang terus-menerus di belakang pop up). Sebagai gantinya,
+ * saat pop up terbuka, <html> diberi kelas "modal-open" dan CSS (disuntikkan di bawah) memburamkan halaman
+ * aplikasi (#campushub_root) SEKALI dengan `filter: blur()` sambil menjeda animasinya. Hasil blur menjadi
+ * lapisan statis, sehingga menggulir atau mengetik di pop up tidak memicu perhitungan blur lagi.
+ * Pop up berada di luar #campushub_root (portal ke <body>) sehingga tetap tajam.
+ * Layout halaman di belakang TIDAK diubah sama sekali (header tidak disembunyikan, tidak ada pergeseran).
+ */
+const ModalBackdrop = () => <div aria-hidden="true" className="fixed inset-0 bg-white/30" />;
+
+/**
+ * Kartu catatan pada "Daftar Rekaman & Transkrip Suara".
+ * Ringan untuk semua spesifikasi perangkat:
+ *  - React.memo: kartu hanya dirender ulang jika datanya berubah (bukan saat mengetik di form/pencarian lain)
+ *  - content-visibility: auto: kartu di luar layar tidak dirender/dilukis sampai digulir mendekat
+ *  - tanpa will-change, tanpa transition-all, tanpa bayangan/animasi saat hover (hanya warna garis tepi)
+ */
+type NoteCardProps = {
+  note: CalendarNote;
+  onOpen: (note: CalendarNote) => void;
+  onEdit: (note: CalendarNote) => void;
+  onDelete: (id: CalendarNote["id"]) => void;
+};
+
+const NoteCard = React.memo(function NoteCard({ note, onOpen, onEdit, onDelete }: NoteCardProps) {
+  const tags = note.tags ?? [];
+  return (
+    <div
+      onClick={() => onOpen(note)}
+      className="bg-[#fdfdfe] p-4 rounded-card border border-white shadow-card flex flex-col gap-3 hover:border-pink-100 transition-colors duration-150 cursor-pointer text-left"
+      style={{ contentVisibility: "auto", containIntrinsicSize: "auto 232px" }}
+    >
+      {/* Ikon + topik/mata kuliah + tanggal */}
+      <div className="flex items-start gap-3">
+        <div className="w-9 h-9 rounded-xl bg-pink-100/80 text-[#FF2D75] flex items-center justify-center shrink-0">
+          <AudioLines size={18} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <h4 className="text-sm font-extrabold text-slate-900 leading-snug line-clamp-1 break-words">{note.topic}</h4>
+          <p className="text-xs font-semibold text-slate-500 mt-1 line-clamp-1 break-words">{note.courseTitle}</p>
+        </div>
+        <span className="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 tabular-nums pt-0.5">
+          <Calendar size={13} className="text-slate-500" />
+          {note.date}
+        </span>
+      </div>
+
+      {/* Isi catatan (maks. 2 baris) */}
+      <div className="bg-slate-50 rounded-xl px-3 py-2">
+        <p className="text-sm font-medium text-slate-800 leading-snug line-clamp-2 break-words">{note.content}</p>
+      </div>
+
+      {/* Dosen + label */}
+      <div className="flex items-center justify-between gap-3">
+        <span className="inline-flex items-center gap-1.5 min-w-0 text-xs font-semibold text-slate-700">
+          <GraduationCap size={15} className="text-slate-500 shrink-0" />
+          <span className="truncate">{note.lecturerName || "-"}</span>
+        </span>
+        {tags.length > 0 && (
+          <div className="flex items-center gap-1.5 shrink-0">
+            {tags.slice(0, 2).map((tg) => (
+              <span
+                key={tg}
+                className="px-2.5 h-6 inline-flex items-center bg-pink-50 text-[#FF2D75] border border-pink-200 rounded-full text-xs font-bold"
+              >
+                #{tg}
+              </span>
+            ))}
+            {tags.length > 2 && (
+              <span className="px-2 h-6 inline-flex items-center bg-slate-100 text-slate-600 rounded-full text-xs font-bold">
+                +{tags.length - 2}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Aksi: baca lengkap, edit, hapus */}
+      <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+        <button
+          type="button"
+          onClick={() => onOpen(note)}
+          className="flex-1 min-w-0 h-9 px-3 rounded-xl bg-pink-50 hover:bg-pink-100 text-[#FF2D75] border border-pink-200 text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-2"
+        >
+          <BookOpen size={14} className="shrink-0" />
+          <span className="truncate">Baca Catatan Lengkap</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onEdit(note)}
+          className="w-9 h-9 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+          title="Edit catatan"
+          aria-label="Edit catatan"
+        >
+          <Edit size={15} />
+        </button>
+        <button
+          type="button"
+          onClick={() => onDelete(note.id)}
+          className="w-9 h-9 rounded-xl bg-white border border-slate-200 text-[#ff0000] hover:bg-red-50 hover:border-red-200 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+          title="Hapus catatan"
+          aria-label="Hapus catatan"
+        >
+          <Trash2 size={15} />
+        </button>
+      </div>
+    </div>
+  );
+});
 
 /**
  * ===== PERFORMA KETIKAN =====
@@ -824,10 +935,55 @@ function TeksSuaraView({ agenda, courses = [], onWritingNoteChange }: TeksSuaraV
   // Saat pop up terbuka, beri kelas "modal-open" pada <html>. index.css memakainya untuk menjeda
   // animasi di halaman belakang sehingga latar blur tidak dihitung ulang setiap frame.
   const anyModalOpen = showAddNoteModal || !!selectedNote || !!deleteConfirm || isDatePickerOpen;
-  useEffect(() => {
-    document.documentElement.classList.toggle("modal-open", anyModalOpen);
+  // Pasang kelas "modal-open" pada <html> sebelum frame pertama pop up digambar (blur dihitung sekali)
+  useLayoutEffect(() => {
+    if (!anyModalOpen) return;
+    document.documentElement.classList.add("modal-open");
     return () => document.documentElement.classList.remove("modal-open");
   }, [anyModalOpen]);
+
+  // Aturan CSS penjeda animasi halaman belakang disuntikkan dari sini (tidak perlu mengedit index.css)
+  useEffect(() => {
+    let el = document.getElementById("mahas-modal-open-style") as HTMLStyleElement | null;
+    if (!el) {
+      el = document.createElement("style");
+      el.id = "mahas-modal-open-style";
+      document.head.appendChild(el);
+    }
+    el.textContent =
+      "html.modal-open #campushub_root { filter: blur(6px); will-change: filter; transition: none !important; }" +
+      " html.modal-open #campushub_root, html.modal-open #campushub_root * { animation-play-state: paused !important; }" +
+      // Bintang tombol rekam SELALU bergerak selama tombol terlihat; hanya dijeda jika tombol keluar dari area
+      // terlihat (digulir keluar) atau pengguna memilih "kurangi gerakan" di sistem operasinya
+      " .mahas-rec-btn.mahas-paused, .mahas-rec-btn.mahas-paused * { animation-play-state: paused !important; }" +
+      " @media (prefers-reduced-motion: reduce) { .mahas-rec-btn, .mahas-rec-btn * { animation: none !important; } }" +
+      // Tombol rekam berada di lapisan sendiri agar animasinya tidak menggambar ulang area sekitar
+      " .mahas-rec-btn { isolation: isolate; contain: paint; transform: translateZ(0); }" +
+      " .mahas-rec-btn .animate-shimmer-sweep, .mahas-rec-btn [class*='animate-float-sparkle'], .mahas-rec-btn [class*='animate-twinkle'] { will-change: transform, opacity; }";
+  }, []);
+
+  // Konten berat pop up (panel perekam) dimuat satu frame setelah pop up tampil, agar pop up muncul seketika
+  const [modalContentReady, setModalContentReady] = useState(false);
+  useEffect(() => {
+    if (!showAddNoteModal) {
+      setModalContentReady(false);
+      return;
+    }
+    const id = requestAnimationFrame(() => startTransition(() => setModalContentReady(true)));
+    return () => cancelAnimationFrame(id);
+  }, [showAddNoteModal]);
+
+  // Jeda animasi tombol rekam hanya ketika tombol tidak terlihat (digulir keluar dari area pop up)
+  const recBtnRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const el = recBtnRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([entry]) => {
+      el.classList.toggle("mahas-paused", !entry.isIntersecting);
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [showAddNoteModal, isRecording, modalContentReady]);
 
   // Salin isi catatan materi ke papan klip
   const handleCopyNoteContent = async () => {
@@ -875,11 +1031,7 @@ function TeksSuaraView({ agenda, courses = [], onWritingNoteChange }: TeksSuaraV
     });
   };
 
-  useEffect(() => {
-    if (onWritingNoteChange) {
-      onWritingNoteChange(showAddNoteModal || !!selectedNote);
-    }
-  }, [showAddNoteModal, selectedNote, onWritingNoteChange]);
+  // Catatan: sengaja TIDAK memanggil onWritingNoteChange untuk pop up ini, agar header/layout halaman di belakang tidak berubah.
 
   const openNewNoteModal = () => {
     // Ada draf yang diperkecil: buka kembali, jangan reset isian maupun rekaman
@@ -935,6 +1087,13 @@ function TeksSuaraView({ agenda, courses = [], onWritingNoteChange }: TeksSuaraV
     setShowAddNoteModal(true);
     setSelectedNote(null);
   };
+
+  // Handler stabil untuk kartu catatan (agar React.memo pada NoteCard efektif)
+  const openEditRef = useRef(openEditNoteModal);
+  openEditRef.current = openEditNoteModal;
+  const cardOpenNote = useCallback((n: CalendarNote) => setSelectedNote(n), []);
+  const cardEditNote = useCallback((n: CalendarNote) => openEditRef.current(n), []);
+  const cardDeleteNote = useCallback((id: CalendarNote["id"]) => setDeleteConfirm({ id }), []);
 
   const handleSaveNote = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1407,93 +1566,15 @@ function TeksSuaraView({ agenda, courses = [], onWritingNoteChange }: TeksSuaraV
         </div>
 
         {filteredNotes.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {filteredNotes.map((note) => (
-              <div
+              <NoteCard
                 key={note.id}
-                onClick={() => setSelectedNote(note)}
-                className="bg-[#fdfdfe] p-6 rounded-card border border-white shadow-card flex flex-col justify-between hover:border-pink-100 hover:shadow-md transition-all duration-150 cursor-pointer group relative text-left will-change-transform"
-              >
-                <div className="space-y-3.5 text-left">
-                  {/* Header status info */}
-                  <div className="flex justify-between items-start gap-3">
-                    <div className="flex items-start gap-2.5">
-                      <div className="text-[#FF2D75] pt-0.5 shrink-0">
-                        <AudioLines size={19} className="text-[#FF2D75] group-hover:scale-110 transition-transform" />
-                      </div>
-                      <div>
-                        <h4 className="font-extrabold text-xs text-[#000000] leading-snug line-clamp-1 group-hover:text-[#FF2D75] transition-colors">
-                          {note.topic}
-                        </h4>
-                        <p className="text-xs text-slate-450 mt-0.5 font-bold">
-                          {note.courseTitle}
-                        </p>
-                      </div>
-                    </div>
-                    
-                    <span className="text-xs font-bold text-[#000000] shrink-0">
-                      {note.date}
-                    </span>
-                  </div>
-
-                  {/* Note details snippet */}
-                  <p className="text-xs text-slate-655 bg-slate-50 border border-slate-100 p-3 rounded-xl flex items-start gap-1.5 leading-relaxed font-semibold line-clamp-3">
-                    <FileText size={13} className="text-pink-400 shrink-0 mt-0.5" />
-                    <span className="line-clamp-2">{note.content}</span>
-                  </p>
-
-                  {/* Lecturer Info & Tags */}
-                  <div className="flex items-center justify-between gap-2 flex-wrap text-xs font-bold text-black pt-0.5">
-                    <div className="flex items-center gap-1.5">
-                      <User size={11} className="text-[#FF2D75]" />
-                      <span className="text-slate-600 font-bold">Dosen: {noteLecturer || note.lecturerName || "Dosen Pengampu"}</span>
-                    </div>
-
-                    {note.tags && note.tags.length > 0 && (
-                      <div className="flex flex-wrap gap-1 items-center">
-                        {note.tags.slice(0, 2).map((tg) => (
-                          <span
-                            key={tg}
-                            className="text-xs font-black text-[#FF2D75] bg-pink-50/70 border border-pink-100/70 px-2 py-0.5 rounded-md"
-                          >
-                            #{tg}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Action operations on bottom card */}
-                <div className="border-t border-white/40 mt-4 pt-3 flex justify-between items-center" onClick={(e) => e.stopPropagation()}>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedNote(note)}
-                    className="text-xs font-black text-[#000000] hover:text-[#FF2D75] hover:underline cursor-pointer flex items-center gap-1"
-                  >
-                    <BookOpen size={12} className="text-[#000000]" />
-                    Baca Catatan Lengkap
-                  </button>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => openEditNoteModal(note)}
-                      className="transition-colors duration-200 p-1.5 hover:bg-slate-100 rounded-lg cursor-pointer text-[#000000]"
-                      title="Edit catatan"
-                    >
-                      <Edit size={13} className="text-[#000000]" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeleteConfirm({ id: note.id })}
-                      className="transition-colors duration-200 p-1.5 hover:bg-red-50 rounded-lg cursor-pointer text-[#ff0000]"
-                      title="Hapus catatan"
-                    >
-                      <Trash2 size={13} className="text-[#ff0000]" />
-                    </button>
-                  </div>
-                </div>
-              </div>
+                note={note}
+                onOpen={cardOpenNote}
+                onEdit={cardEditNote}
+                onDelete={cardDeleteNote}
+              />
             ))}
           </div>
         ) : (
@@ -1509,13 +1590,14 @@ function TeksSuaraView({ agenda, courses = [], onWritingNoteChange }: TeksSuaraV
         <AnimatePresence>
           {/* LIVE MEMO CREATION & EDITING MODAL */}
           {showAddNoteModal && (
-            <div className="fixed inset-0 z-[99999] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 md:p-6 overflow-y-auto">
+            <div className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-4 md:p-6 overflow-y-auto overscroll-contain">
+            <ModalBackdrop />
             <motion.div
-              initial={{ scale: 0.98, opacity: 0 }}
+              initial={false}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.98, opacity: 0 }}
-              transition={{ duration: 0.12, ease: "easeOut" }}
-              className="bg-white rounded-panel w-full max-w-5xl shadow-2xl border border-slate-200 overflow-hidden text-left max-h-[92vh] flex flex-col ring-1 ring-black/5 will-change-transform"
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0 }}
+              className="mahas-form-modal relative z-10 bg-white rounded-panel w-full max-w-5xl border border-slate-200 overflow-hidden text-left max-h-[92vh] flex flex-col ring-1 ring-black/5"
             >
               {/* Header modal */}
               <div className="px-6 pt-6 shrink-0">
@@ -1567,7 +1649,7 @@ function TeksSuaraView({ agenda, courses = [], onWritingNoteChange }: TeksSuaraV
               <form onSubmit={handleSaveNote} className="flex-1 overflow-hidden flex flex-col">
                 <div className="relative flex-1 min-h-0 flex flex-col">
                 {isEditorExpanded && <div className="absolute inset-0 z-10 bg-white" />}
-                <div className="flex-1 overflow-y-auto text-xs custom-scroll">
+                <div className="flex-1 overflow-y-auto overscroll-contain text-xs custom-scroll">
 
                   {isRecording && (
                     <motion.div
@@ -1842,7 +1924,12 @@ function TeksSuaraView({ agenda, courses = [], onWritingNoteChange }: TeksSuaraV
                       </div>
                     </div>
 
-                    {/* Kolom kanan: 02 Perekam Suara & Transkrip */}
+                    {/* Kolom kanan: 02 Perekam Suara & Transkrip (dimuat satu frame setelah pop up tampil) */}
+                    {!modalContentReady ? (
+                      <div className="p-6 border-t border-slate-100 lg:border-t-0 lg:border-l">
+                        <div className="h-[420px] rounded-inner bg-slate-50" />
+                      </div>
+                    ) : (
                     <div className="p-6 space-y-5 border-t border-slate-100 lg:border-t-0 lg:border-l">
                       <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
                         <div className="flex items-center gap-3 min-w-0">
@@ -1934,7 +2021,8 @@ function TeksSuaraView({ agenda, courses = [], onWritingNoteChange }: TeksSuaraV
                           <button
                             type="button"
                             onClick={handleStartRecording}
-                            className="relative overflow-hidden w-full text-xs font-black h-11 px-4 rounded-xl bg-gradient-to-r from-[#FF2D75] via-pink-500 to-rose-500 hover:opacity-95 text-white flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md shadow-pink-500/25 active:scale-[0.98] border border-white/20"
+                            ref={recBtnRef}
+                            className="mahas-rec-btn relative overflow-hidden w-full text-xs font-black h-11 px-4 rounded-xl bg-gradient-to-r from-[#FF2D75] via-pink-500 to-rose-500 hover:opacity-95 text-white flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md shadow-pink-500/25 active:scale-[0.98] border border-white/20"
                           >
                             {/* Shimmer sweep effect */}
                             <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full animate-shimmer-sweep pointer-events-none" />
@@ -1952,21 +2040,21 @@ function TeksSuaraView({ agenda, courses = [], onWritingNoteChange }: TeksSuaraV
 
                             <div className="relative flex items-center justify-center shrink-0">
                               <Mic size={15} className="text-white stroke-[2.5] relative z-10" />
-                              <Sparkle
-                                size={10}
-                                className="absolute -top-2 -right-2 text-white fill-white animate-twinkle-4point-fast drop-shadow-[0_0_5px_rgba(255,255,255,0.95)]"
-                              />
+                              <span className="absolute -top-2 -right-2 inline-flex animate-twinkle-4point-fast pointer-events-none">
+                                <span className="absolute -inset-1.5 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.5)_0%,transparent_70%)]" />
+                                <Sparkle size={10} className="relative text-white fill-white" />
+                              </span>
                             </div>
                             <span className="relative z-10">Mulai Rekam Suara Dosen</span>
                             <div className="flex items-center gap-1 shrink-0 relative z-10">
-                              <Sparkle
-                                size={11}
-                                className="text-white fill-white animate-twinkle-4point-fast drop-shadow-[0_0_5px_rgba(255,255,255,0.95)]"
-                              />
-                              <Sparkle
-                                size={8}
-                                className="text-white fill-white opacity-90 animate-twinkle-4point-slow drop-shadow-[0_0_3px_rgba(255,255,255,0.8)]"
-                              />
+                              <span className="relative inline-flex animate-twinkle-4point-fast">
+                                <span className="absolute -inset-1.5 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.5)_0%,transparent_70%)]" />
+                                <Sparkle size={11} className="relative text-white fill-white" />
+                              </span>
+                              <span className="relative inline-flex opacity-90 animate-twinkle-4point-slow">
+                                <span className="absolute -inset-1 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.4)_0%,transparent_70%)]" />
+                                <Sparkle size={8} className="relative text-white fill-white" />
+                              </span>
                             </div>
                           </button>
                         )}
@@ -2026,6 +2114,7 @@ function TeksSuaraView({ agenda, courses = [], onWritingNoteChange }: TeksSuaraV
                         </button>
                       </div>
                     </div>
+                    )}
 
                   </div>
                 </div>
@@ -2126,13 +2215,14 @@ function TeksSuaraView({ agenda, courses = [], onWritingNoteChange }: TeksSuaraV
 
         {/* DETAILED NOTE PREVIEW MODAL */}
         {selectedNote && (
-          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 md:p-6 z-[99999] overflow-y-auto">
+          <div className="fixed inset-0 flex items-center justify-center p-3 sm:p-4 md:p-6 z-[99999] overflow-y-auto">
+            <ModalBackdrop />
             <motion.div
-              initial={{ scale: 0.98, opacity: 0 }}
+              initial={false}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.98, opacity: 0 }}
-              transition={{ duration: 0.12, ease: "easeOut" }}
-              className="bg-white border border-slate-200 shadow-2xl rounded-panel max-w-2xl w-full text-left relative overflow-hidden my-auto max-h-[92vh] flex flex-col ring-1 ring-black/5 z-[100000] will-change-transform"
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0 }}
+              className="bg-white border border-slate-200 rounded-panel max-w-2xl w-full text-left relative overflow-hidden my-auto max-h-[92vh] flex flex-col ring-1 ring-black/5 z-[100000]"
             >
               {/* Header */}
               <div className="px-6 pt-6 shrink-0">
@@ -2163,7 +2253,7 @@ function TeksSuaraView({ agenda, courses = [], onWritingNoteChange }: TeksSuaraV
               </div>
 
               {/* Isi detail (bisa digulir) */}
-              <div className="flex-1 overflow-y-auto custom-scroll p-6 space-y-5">
+              <div className="flex-1 overflow-y-auto overscroll-contain custom-scroll p-6 space-y-5">
                 <div className="space-y-2">
                   <p className="block text-xs font-bold text-slate-600">Mata Kuliah</p>
                   <p className="w-full min-h-10 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 leading-snug break-words">{selectedNote.courseTitle}</p>
@@ -2259,12 +2349,13 @@ function TeksSuaraView({ agenda, courses = [], onWritingNoteChange }: TeksSuaraV
       {typeof document !== 'undefined' && createPortal(
         <AnimatePresence>
           {deleteConfirm && (
-            <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-[99999] p-4">
+            <div className="fixed inset-0 flex items-center justify-center z-[99999] p-4">
+              <ModalBackdrop />
               <motion.div
                 initial={{ scale: 0.95, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.95, opacity: 0 }}
-                className="bg-white rounded-3xl border border-slate-100 max-w-sm w-full p-6 shadow-xl space-y-4 text-left"
+                className="relative z-10 bg-white rounded-3xl border border-slate-100 max-w-sm w-full p-6 shadow-xl space-y-4 text-left"
               >
                 <div className="flex items-center gap-3 text-[#FF2D75]">
                   <div className="h-10 w-10 rounded-full bg-rose-50 flex items-center justify-center shrink-0">
@@ -2300,8 +2391,9 @@ function TeksSuaraView({ agenda, courses = [], onWritingNoteChange }: TeksSuaraV
 
       {/* Custom Universal Date Picker Modal for Tanggal Pertemuan (Works 100% reliably in cross-origin iframes, renders instantly without lag) */}
       {typeof document !== 'undefined' && isDatePickerOpen && createPortal(
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-[100000] p-4">
-          <div className="bg-white rounded-3xl border border-pink-100 max-w-sm w-full p-5 shadow-2xl space-y-4 text-left select-none animate-in fade-in zoom-in-95 duration-100">
+        <div className="fixed inset-0 flex items-center justify-center z-[100000] p-4">
+          <ModalBackdrop />
+          <div className="relative z-10 bg-white rounded-3xl border border-pink-100 max-w-sm w-full p-5 shadow-2xl space-y-4 text-left select-none animate-in fade-in zoom-in-95 duration-100">
             {/* Header */}
             <div className="flex items-center justify-between border-b border-pink-100/70 pb-3">
               <div className="flex items-center gap-2.5">
