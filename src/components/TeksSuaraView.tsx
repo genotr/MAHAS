@@ -109,8 +109,8 @@ const NoteCard = React.memo(function NoteCard({ note, onOpen, onEdit, onDelete }
     >
       {/* Ikon + topik/mata kuliah + tanggal */}
       <div className="flex items-start gap-3">
-        <div className="w-9 h-9 rounded-xl bg-pink-100/80 text-[#FF2D75] flex items-center justify-center shrink-0">
-          <NoteTextIcon size={20} strokeWidth={1.5} />
+        <div className="w-9 h-9 text-[#FF2D75] flex items-center justify-center shrink-0">
+          <NoteTextIcon size={30} strokeWidth={1.5} />
         </div>
         <div className="min-w-0 flex-1">
           <h4 className="text-sm font-extrabold text-slate-900 leading-snug line-clamp-1 break-words">{note.topic}</h4>
@@ -2256,8 +2256,8 @@ function TeksSuaraView({ agenda, courses = [], onWritingNoteChange }: TeksSuaraV
               <div className="px-6 pt-6 shrink-0">
                 <div className="flex items-center justify-between gap-4 pb-5 border-b border-slate-100">
                   <div className="flex items-center gap-4 min-w-0">
-                    <div className="w-14 h-14 rounded-inner bg-pink-100/80 text-[#FF2D75] flex items-center justify-center shrink-0">
-                      <NoteTextIcon size={28} strokeWidth={1.5} />
+                    <div className="w-14 h-14 text-[#FF2D75] flex items-center justify-center shrink-0">
+                      <NoteTextIcon size={40} strokeWidth={1.5} />
                     </div>
                     <div className="min-w-0">
                       <h3 className="font-extrabold font-display text-slate-900 text-xl sm:text-2xl tracking-tight leading-tight">
