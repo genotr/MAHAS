@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { 
   Mic, MicOff, Sparkle, AlertCircle, Search, Filter, PlusCircle, 
   FileText, Copy, Edit, Trash2, Bold, Italic, Underline, Strikethrough, 
-  List, ListOrdered, Highlighter, Quote, Calendar, User, Save, X, BookOpen, Volume2, AudioLines,
+  List, ListOrdered, Highlighter, Quote, Calendar, User, Save, X, BookOpen, Volume2,
   BarChart2, Clock, Award, Upload, AlertTriangle, ExternalLink, Pause, Play,
   ChevronDown, ChevronLeft, ChevronRight, Tag, Minus, Maximize2, Minimize2, Check
 } from "lucide-react";
@@ -54,6 +54,38 @@ export const AiTranscribeAudioIcon = ({
 const ModalBackdrop = () => <div aria-hidden="true" className="fixed inset-0 bg-white/30" />;
 
 /**
+ * Ikon catatan + teks (struk catatan dengan tiga baris dan penanda "T"), dipakai pada kartu catatan dan
+ * pop up detail. Warna mengikuti `currentColor`; ketebalan lewat `strokeWidth` (default 1.5).
+ */
+export const NoteTextIcon = ({
+  size = 24,
+  strokeWidth = 1.5,
+  ...props
+}: React.SVGProps<SVGSVGElement> & { size?: number | string }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    width={size}
+    height={size}
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={strokeWidth}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    {...props}
+  >
+    <path d="M17.3 18.6C17.3 19.48 16.58 20.2 15.7 20.2H4.7C3.82 20.2 3.1 19.48 3.1 18.6V5.6C3.1 4.2 4.2 3.1 5.6 3.1H14.8C16.2 3.1 17.3 4.2 17.3 5.6V6.8" />
+    <path d="M6.3 7.5H12.2" />
+    <path d="M6.3 11.1H9.6" />
+    <path d="M6.3 14.3H13.9" />
+    <path d="M13.5 11.4V10.8C13.5 10.1 14 9.6 14.7 9.6H20.3C21 9.6 21.5 10.1 21.5 10.8V11.4" />
+    <path d="M17.5 9.6V15.6" />
+    <path d="M15.9 15.6H19.1" />
+  </svg>
+);
+
+/**
  * Kartu catatan pada "Daftar Rekaman & Transkrip Suara".
  * Ringan untuk semua spesifikasi perangkat:
  *  - React.memo: kartu hanya dirender ulang jika datanya berubah (bukan saat mengetik di form/pencarian lain)
@@ -78,7 +110,7 @@ const NoteCard = React.memo(function NoteCard({ note, onOpen, onEdit, onDelete }
       {/* Ikon + topik/mata kuliah + tanggal */}
       <div className="flex items-start gap-3">
         <div className="w-9 h-9 rounded-xl bg-pink-100/80 text-[#FF2D75] flex items-center justify-center shrink-0">
-          <AudioLines size={18} />
+          <NoteTextIcon size={20} strokeWidth={1.5} />
         </div>
         <div className="min-w-0 flex-1">
           <h4 className="text-sm font-extrabold text-slate-900 leading-snug line-clamp-1 break-words">{note.topic}</h4>
@@ -2225,7 +2257,7 @@ function TeksSuaraView({ agenda, courses = [], onWritingNoteChange }: TeksSuaraV
                 <div className="flex items-center justify-between gap-4 pb-5 border-b border-slate-100">
                   <div className="flex items-center gap-4 min-w-0">
                     <div className="w-14 h-14 rounded-inner bg-pink-100/80 text-[#FF2D75] flex items-center justify-center shrink-0">
-                      <FileText size={26} className="stroke-[2]" />
+                      <NoteTextIcon size={28} strokeWidth={1.5} />
                     </div>
                     <div className="min-w-0">
                       <h3 className="font-extrabold font-display text-slate-900 text-xl sm:text-2xl tracking-tight leading-tight">
