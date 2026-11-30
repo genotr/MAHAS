@@ -1026,7 +1026,7 @@ export function AppDashboard() {
  
             {/* Sidebar nav items checklist */}
             <nav className={`space-y-2 ${isIconOnly ? "" : "pr-0.5"}`}>
-              {sidebarItems.map((item, index) => {
+              {sidebarItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = activeTab === item.label;
                 const isProfile = item.label === "Profile";
@@ -1045,7 +1045,7 @@ export function AppDashboard() {
                   if (isProfile) {
                     buttonBgStyle = "text-[#0369a1] bg-[#e0f2fe] border-[#bae6fd] hover:border-pink-300 hover:bg-pink-50 hover:text-[#FF2D75] hover:shadow-none";
                   } else if (isSuaraTeks) {
-                    buttonBgStyle = "text-slate-800 bg-white border-slate-200/60 hover:border-pink-300 hover:bg-white hover:text-[#FF2D75] shadow-none transition-all duration-300";
+                    buttonBgStyle = "text-slate-800 bg-[#f1f5fb] border-slate-200/60 hover:border-pink-300 hover:bg-pink-50 hover:text-[#FF2D75] shadow-none transition-all duration-300";
                   } else {
                     buttonBgStyle = "text-slate-800 bg-[#f1f5fb] border-slate-200/60 hover:border-pink-300 hover:bg-pink-50 hover:text-[#FF2D75] hover:shadow-none";
                   }
@@ -1060,8 +1060,7 @@ export function AppDashboard() {
                     }}
                     title={isIconOnly ? (item.shortcutKey ? `${item.label} (${item.shortcutKey})` : item.label) : undefined}
                     style={{
-                      borderRadius: "var(--radius-inner)",
-                      ...(index === 0 ? { borderWidth: "1.666667px" } : {})
+                      borderRadius: "var(--radius-inner)"
                     }}
                     className={`w-full flex items-center ${isIconOnly ? "justify-center px-2 gap-0" : "gap-3 px-3.5"} py-2.5 min-h-11 text-[13px] font-black rounded-inner text-left transition-none cursor-pointer border ${buttonBgStyle} relative overflow-visible`}
                   >
