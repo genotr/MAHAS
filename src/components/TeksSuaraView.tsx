@@ -2,7 +2,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, start
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
 import { 
-  Mic, MicOff, Sparkles, Sparkle, AlertCircle, Search, Filter, PlusCircle, 
+  Mic, MicOff, Sparkle, AlertCircle, Search, Filter, PlusCircle, 
   FileText, Copy, Edit, Trash2, Bold, Italic, Underline, Strikethrough, 
   List, ListOrdered, Highlighter, Quote, Calendar, User, Save, X, BookOpen, Volume2, AudioLines,
   BarChart2, Clock, Award, Upload, AlertTriangle, ExternalLink, Pause, Play,
@@ -1936,10 +1936,6 @@ function TeksSuaraView({ agenda, courses = [], onWritingNoteChange }: TeksSuaraV
                           <span className="text-base font-black text-[#FF2D75] tabular-nums">02</span>
                           <h4 className="text-sm sm:text-base font-extrabold text-slate-900 truncate">Perekam Suara & Transkrip</h4>
                         </div>
-                        <span className="inline-flex items-center gap-1 text-[10px] text-[#FF2D75] bg-pink-50 px-3 py-1 rounded-full font-black tracking-wide shrink-0">
-                          <Sparkles size={11} />
-                          AI POWERED
-                        </span>
                       </div>
 
                       <div className="space-y-2 pt-1">
