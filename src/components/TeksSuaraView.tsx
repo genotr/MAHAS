@@ -53,6 +53,12 @@ export const AiTranscribeAudioIcon = ({
  */
 const ModalBackdrop = () => <div aria-hidden="true" className="fixed inset-0 bg-white/30" />;
 
+// Format audio yang didukung pada pop up "Unggah Audio"
+const SUPPORTED_AUDIO_EXTENSIONS = [".mp3", ".wav", ".m4a", ".ogg", ".aac", ".flac", ".wma"];
+const SUPPORTED_AUDIO_LABEL = SUPPORTED_AUDIO_EXTENSIONS.join(", ");
+const isSupportedAudioFile = (file: File) =>
+  SUPPORTED_AUDIO_EXTENSIONS.some((ext) => file.name.toLowerCase().endsWith(ext));
+
 /**
  * Ikon catatan + teks (struk catatan dengan tiga baris dan penanda "T"), dipakai pada kartu catatan dan
  * pop up detail. Warna mengikuti `currentColor`; ketebalan lewat `strokeWidth` (default 1.5).
@@ -582,12 +588,14 @@ function TeksSuaraView({ agenda, courses = [], onWritingNoteChange }: TeksSuaraV
   const [micError, setMicError] = useState<string | null>(null);
   const recordingModeRef = useRef<"mic" | "upload" | "none">("none");
 
+  // Pop up "Unggah Audio" (tarik-lepas / pilih berkas)
+  const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
+  const [isDraggingAudio, setIsDraggingAudio] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+  const dragCounterRef = useRef(0);
   const audioUploadInputRef = useRef<HTMLInputElement>(null);
 
-  const handleAudioUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
+  const processAudioFile = async (file: File, onDone?: () => void) => {
     // Open the note modal if it is not already visible
     if (!showAddNoteModal) {
       openNewNoteModal();
@@ -644,13 +652,63 @@ function TeksSuaraView({ agenda, courses = [], onWritingNoteChange }: TeksSuaraV
         setIsRecording(false);
         setIsPaused(false);
         recordingModeRef.current = "none";
-        // Reset file input value to allow re-uploading the same file
-        if (event.target) {
-          event.target.value = "";
-        }
+        // Beri kesempatan memuat ulang berkas yang sama (mengosongkan input file)
+        onDone?.();
       }
     };
   };
+
+  const closeUploadDialog = () => {
+    dragCounterRef.current = 0;
+    setIsUploadDialogOpen(false);
+    setIsDraggingAudio(false);
+    setUploadError("");
+  };
+
+  // Berkas dari "pilih berkas" (input file tersembunyi)
+  const handleAudioUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const resetInput = () => {
+      if (event.target) event.target.value = "";
+    };
+    if (isUploadDialogOpen && !isSupportedAudioFile(file)) {
+      setUploadError(`Format berkas tidak didukung. Gunakan: ${SUPPORTED_AUDIO_LABEL}`);
+      resetInput();
+      return;
+    }
+    closeUploadDialog();
+    processAudioFile(file, resetInput);
+  };
+
+  // Berkas dari tarik-lepas di pop up "Unggah Audio"
+  const handleAudioDrop = (e: React.DragEvent<HTMLElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDraggingAudio(false);
+    const file = e.dataTransfer.files?.[0];
+    if (!file) return;
+    if (!isSupportedAudioFile(file)) {
+      setUploadError(`Format berkas tidak didukung. Gunakan: ${SUPPORTED_AUDIO_LABEL}`);
+      return;
+    }
+    closeUploadDialog();
+    processAudioFile(file);
+  };
+
+  // Esc menutup pop up unggah
+  useEffect(() => {
+    if (!isUploadDialogOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsUploadDialogOpen(false);
+        setIsDraggingAudio(false);
+        setUploadError("");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isUploadDialogOpen]);
 
   // Note form fields
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
@@ -966,7 +1024,7 @@ function TeksSuaraView({ agenda, courses = [], onWritingNoteChange }: TeksSuaraV
 
   // Saat pop up terbuka, beri kelas "modal-open" pada <html>. index.css memakainya untuk menjeda
   // animasi di halaman belakang sehingga latar blur tidak dihitung ulang setiap frame.
-  const anyModalOpen = showAddNoteModal || !!selectedNote || !!deleteConfirm || isDatePickerOpen;
+  const anyModalOpen = showAddNoteModal || !!selectedNote || !!deleteConfirm || isDatePickerOpen || isUploadDialogOpen;
   // Pasang kelas "modal-open" pada <html> sebelum frame pertama pop up digambar (blur dihitung sekali)
   useLayoutEffect(() => {
     if (!anyModalOpen) return;
@@ -1496,7 +1554,7 @@ function TeksSuaraView({ agenda, courses = [], onWritingNoteChange }: TeksSuaraV
 
                 <button
                   type="button"
-                  onClick={() => audioUploadInputRef.current?.click()}
+                  onClick={() => setIsUploadDialogOpen(true)}
                   className="w-full sm:w-auto inline-flex items-center justify-center py-2.5 px-5 bg-white border border-slate-200 hover:border-pink-300 text-slate-700 hover:text-[#FF2D75] hover:bg-pink-50 text-xs font-black rounded-xl shadow-xs hover:scale-[1.02] active:scale-95 transition-all cursor-pointer gap-2"
                 >
                   <Upload size={15} />
@@ -2172,6 +2230,90 @@ function TeksSuaraView({ agenda, courses = [], onWritingNoteChange }: TeksSuaraV
                 </div>
               </form>
             </motion.div>
+          </div>
+        )}
+
+        {/* POP UP UNGGAH AUDIO (hanya teks, tanpa ikon) */}
+        {isUploadDialogOpen && (
+          <div
+            key="upload-audio-dialog"
+            className="fixed inset-0 flex items-center justify-center z-[99999] p-4"
+            onDragEnter={(e) => {
+              e.preventDefault();
+              dragCounterRef.current += 1;
+              setIsDraggingAudio(true);
+            }}
+            onDragOver={(e) => {
+              e.preventDefault();
+              e.dataTransfer.dropEffect = "copy";
+            }}
+            onDragLeave={(e) => {
+              e.preventDefault();
+              dragCounterRef.current = Math.max(0, dragCounterRef.current - 1);
+              if (dragCounterRef.current === 0) setIsDraggingAudio(false);
+            }}
+            onDrop={(e) => {
+              dragCounterRef.current = 0;
+              handleAudioDrop(e);
+            }}
+          >
+            <ModalBackdrop />
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="upload-audio-title"
+              className="relative z-10 bg-white rounded-panel w-full max-w-2xl border border-slate-200 ring-1 ring-black/5 overflow-hidden text-left flex flex-col"
+            >
+              <div className="px-6 pt-6 pb-5">
+                <h3
+                  id="upload-audio-title"
+                  className="font-extrabold font-display text-slate-900 text-xl sm:text-2xl tracking-tight leading-tight"
+                >
+                  Unggah Audio
+                </h3>
+                <p className="text-sm text-slate-600 font-medium mt-2 leading-normal">
+                  Support:{" "}
+                  <code className="font-mono text-xs font-semibold text-slate-800 bg-slate-100 px-1.5 py-0.5 rounded-md">
+                    {SUPPORTED_AUDIO_LABEL}
+                  </code>
+                </p>
+              </div>
+
+              <div className="px-6 pb-6">
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => audioUploadInputRef.current?.click()}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      audioUploadInputRef.current?.click();
+                    }
+                  }}
+                  className={`min-h-[220px] sm:min-h-[300px] flex flex-col items-center justify-center rounded-inner border-2 border-dashed px-6 py-10 text-center cursor-pointer transition-colors duration-150 focus:outline-hidden focus-visible:border-sky-400 ${
+                    isDraggingAudio
+                      ? "border-sky-400 bg-sky-50"
+                      : "border-slate-300 bg-slate-50 hover:bg-slate-100"
+                  }`}
+                >
+                  <p className="text-sm font-extrabold text-slate-900">
+                    {isDraggingAudio ? "Lepaskan berkas di sini" : "Tarik dan lepas berkas audio di sini"}
+                  </p>
+                  <p className="text-xs font-medium text-slate-500 mt-2">atau klik area ini untuk memilih berkas</p>
+                </div>
+                {uploadError && <p className="text-xs font-semibold text-red-600 mt-3 leading-normal">{uploadError}</p>}
+              </div>
+
+              <div className="px-6 py-4 bg-white border-t border-slate-100 flex justify-end items-center gap-2">
+                <button
+                  type="button"
+                  onClick={closeUploadDialog}
+                  className="h-10 px-5 text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-slate-200 bg-white rounded-xl text-xs font-bold transition-all flex items-center justify-center cursor-pointer"
+                >
+                  Batal
+                </button>
+              </div>
+            </div>
           </div>
         )}
 
