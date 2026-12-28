@@ -1496,8 +1496,9 @@ function TeksSuaraView({ agenda, courses = [], onWritingNoteChange }: TeksSuaraV
 
   return (
     <div className="space-y-4 text-left relative z-10 font-sans">
-      {/* SECTION A: HEADER & ACTIONS */}
-      <div className="bg-[#fdfdfe] rounded-card border border-white p-5 md:p-6 shadow-card relative">
+            {/* SECTION A+B: KARTU TERPADU HEADER, AKSI, PENCARIAN & FILTER */}
+      <div className="bg-[#fdfdfe] rounded-card border border-white p-5 md:p-6 shadow-card relative space-y-5">
+        {/* Bagian Atas: Header & Tombol Aksi */}
         <div className="flex flex-col gap-4">
           <div className="flex items-start gap-3">
             <div className="text-left flex-1 space-y-3.5">
@@ -1571,10 +1572,11 @@ function TeksSuaraView({ agenda, courses = [], onWritingNoteChange }: TeksSuaraV
             </div>
           </div>
         </div>
-      </div>
 
-      {/* SECTION B: PENCARIAN & FILTER DISATUKAN */}
-      <div className="bg-[#fdfdfe] rounded-card border border-white p-4 shadow-card">
+        {/* Garis Pemisah Tipis di Dalam Kartu */}
+        <div className="border-t border-slate-100" />
+
+        {/* Bagian Bawah: Pencarian & Filter Tag */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Search input */}
           <div className="relative">
