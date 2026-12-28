@@ -45,6 +45,9 @@ export function AppDashboard() {
   // Sidebar tab state
   const [activeTab, setActiveTab] = useState<string>("Suara Teks");
   
+  // Personal Space accordion state (default open)
+  const [isPersonalSpaceOpen, setIsPersonalSpaceOpen] = useState<boolean>(true);
+
   // Theme state: always light mode
   const [theme, setTheme] = useState<"light" | "dark">("light");
 
@@ -109,14 +112,11 @@ export function AppDashboard() {
   }, []);
 
   React.useEffect(() => {
-    // Perubahan variabel CSS di elemen akar memaksa browser menghitung ulang gaya seluruh halaman,
-    // jadi dibatasi maksimal sekali per frame dan dihentikan saat pop up terbuka (halaman sedang diburamkan).
     let raf = 0;
     let lastX = 0;
     let lastY = 0;
     const apply = () => {
       raf = 0;
-      // normalized percentage coordinates from center of viewport (-1 to 1)
       const x = (lastX - window.innerWidth / 2) / (window.innerWidth / 2);
       const y = (lastY - window.innerHeight / 2) / (window.innerHeight / 2);
       const root = document.getElementById("campushub_root");
@@ -139,7 +139,6 @@ export function AppDashboard() {
   }, []);
 
   React.useEffect(() => {
-    // Intercept OAuth hash credentials in popup callback window
     if (window.opener && window.location.hash) {
       const hash = window.location.hash.substring(1);
       const params = new URLSearchParams(hash);
@@ -242,7 +241,6 @@ export function AppDashboard() {
       await Promise.all(
         coursesList.map(async (course: any) => {
           try {
-            // Fetch CourseWork items
             const courseworkUrl = `https://classroom.googleapis.com/v1/courses/${course.id}/courseWork`;
             const cwRes = await fetch(courseworkUrl, {
               headers: {
@@ -251,7 +249,6 @@ export function AppDashboard() {
               }
             });
 
-            // Fetch Student Submissions to check if any of the tasks are completed/turned in
             const submissionsUrl = `https://classroom.googleapis.com/v1/courses/${course.id}/courseWork/-/studentSubmissions?userId=me`;
             const subRes = await fetch(submissionsUrl, {
               headers: {
@@ -281,7 +278,7 @@ export function AppDashboard() {
 
                 if (cw.dueDate) {
                   const yr = cw.dueDate.year;
-                  const mo = cw.dueDate.month - 1; // months 0-11
+                  const mo = cw.dueDate.month - 1;
                   const dy = cw.dueDate.day;
                   const hr = cw.dueTime?.hours || 23;
                   const mn = cw.dueTime?.minutes || 59;
@@ -357,7 +354,6 @@ export function AppDashboard() {
           name: result.user.displayName || "Mahasiswa",
           email: result.user.email || ""
         });
-        // Start auto synchronization of Classroom tasks!
         await syncGoogleClassroomTasks(token);
       }
 
@@ -375,7 +371,6 @@ export function AppDashboard() {
       } else if (err.code === "auth/cancelled-popup-request") {
         setAuthError("Permintaan masuk dibatalkan karena adanya proses login baru. Silakan coba lagi.");
       } else if (err.code === "auth/operation-not-allowed" || err.message?.includes("operation-not-allowed")) {
-        // Fallback login so the student can use the app seamlessly
         const demoUser = {
           uid: "demo-google-" + Date.now(),
           email: "student@mahasiswa.ac.id",
@@ -457,7 +452,6 @@ export function AppDashboard() {
       } else if (err.code === "auth/wrong-password") {
         setAuthError("Kata sandi yang Anda masukkan salah. Silakan coba lagi atau gunakan fitur atur ulang sandi jika ada.");
       } else if (err.code === "auth/operation-not-allowed" || err.message?.includes("operation-not-allowed")) {
-        // Fallback login so user is not blocked
         const nameFallback = authName.trim() || authEmail.split("@")[0] || "Mahasiswa";
         const demoUser = {
           uid: "demo-user-" + Date.now(),
@@ -547,7 +541,6 @@ export function AppDashboard() {
     return getInitialCalendarEvents();
   });
 
-  // Persist calendarEvents to localStorage
   React.useEffect(() => {
     localStorage.setItem("campushub_color_events", JSON.stringify(calendarEvents));
   }, [calendarEvents]);
@@ -600,7 +593,6 @@ export function AppDashboard() {
   const [journals, setJournals] = useState<MentalHealthJournal[]>(initialJournals);
   const [sessions, setSessions] = useState<CounselorSession[]>([]);
 
-  // Progressive/Interactive states for Home metric cards
   const [completedCount, setCompletedCount] = useState(() => tasks.filter(t => t.completed).length);
   const [totalTaskCount, setTotalTaskCount] = useState(() => tasks.length);
   const [studyHours, setStudyHours] = useState<number>(() => {
@@ -616,7 +608,6 @@ export function AppDashboard() {
   const [mood, setMood] = useState("Baik");
   const [isAddingNote, setIsAddingNote] = useState(false);
 
-  // Notifications mock dataset
   const [notifications, setNotifications] = useState([
     { 
       id: "not-welcome", 
@@ -644,7 +635,6 @@ export function AppDashboard() {
     setNotifications([]);
   };
 
-  // State handlers to bubble changes easily through views
   const toggleTaskCompletion = (id: string) => {
     if (id.startsWith("ev-")) {
       setCalendarEvents(prev => {
@@ -655,7 +645,6 @@ export function AppDashboard() {
     }
     setTasks(prev => {
       const updated = prev.map(t => t.id === id ? { ...t, completed: !t.completed } : t);
-      // Recount for Beranda metrics
       const comp = updated.filter(t => t.completed).length;
       setCompletedCount(comp);
       setTotalTaskCount(updated.length);
@@ -674,8 +663,6 @@ export function AppDashboard() {
       const updated = prev.map(ev => {
         if (ev.id === id) {
           const toggledReg = !ev.registered;
-          
-          // If enrolling, add to Agenda automatically to preserve functional linkage!
           if (toggledReg) {
             const hasAgenda = agenda.some(item => item.title.includes(ev.title));
             if (!hasAgenda) {
@@ -690,7 +677,6 @@ export function AppDashboard() {
               setAgenda(old => [...old, newAgenda]);
             }
           } else {
-            // Remove from agenda if cancel enrollment
             setAgenda(old => old.filter(item => !item.title.includes(ev.title)));
           }
 
@@ -708,7 +694,6 @@ export function AppDashboard() {
         if (s.id === id) {
           const nextVal = !s.registered;
           if (nextVal) {
-            // Add automatic agenda
             const newAgenda: AgendaItem = {
               id: "agenda-sch-" + s.id,
               time: "11:00",
@@ -735,7 +720,6 @@ export function AppDashboard() {
         if (j.id === id) {
           const nextVal = !j.registered;
           if (nextVal) {
-            // Add agenda entry
             const newAgenda: AgendaItem = {
               id: "agenda-job-" + j.id,
               time: "09:00",
@@ -756,9 +740,9 @@ export function AppDashboard() {
     });
   };
 
-  // Nav items matching user image sidebar with shortcuts
-  const sidebarItems = [
-    { label: "Suara Teks", icon: AiTranscribeAudioIcon, shortcutKey: "Alt + V" },
+  // Nav items: Suara Teks terpisah di atas, sisanya masuk grup Personal Space
+  const suaraTeksItem = { label: "Suara Teks", icon: AiTranscribeAudioIcon, shortcutKey: "Alt + V" };
+  const personalSpaceItems = [
     { label: "Beranda", icon: Home, shortcutKey: "Alt + H" },
     { label: "Akademik", icon: GraduationCap, shortcutKey: "Alt + A" },
     { label: "Tugas & Deadline", icon: CheckSquare, shortcutKey: "Alt + T" },
@@ -767,10 +751,8 @@ export function AppDashboard() {
     { label: "Mental Health", icon: Heart, shortcutKey: "Alt + M" }
   ];
 
-  // Shortcut key listener (Active only in /home dashboard, ignores typing inside form inputs/textareas)
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      // Ignore shortcut triggers if the user is typing inside an input, textarea, select, or contenteditable
       const target = event.target as HTMLElement | null;
       if (target) {
         const tagName = target.tagName?.toLowerCase();
@@ -780,34 +762,32 @@ export function AppDashboard() {
         }
       }
 
-      // Saat pop up terbuka, pintasan pindah menu dinonaktifkan
       if (document.documentElement.classList.contains("modal-open")) return;
 
-      // Check for Alt key combination
       if (event.altKey && !event.ctrlKey && !event.metaKey) {
         const key = event.key.toLowerCase();
         let targetTab: string | null = null;
 
         switch (key) {
-          case "v": // Alt + V -> Voices to text (Suara Teks)
+          case "v":
             targetTab = "Suara Teks";
             break;
-          case "h": // Alt + H -> Home (Beranda)
+          case "h":
             targetTab = "Beranda";
             break;
-          case "a": // Alt + A -> Academic (Akademik)
+          case "a":
             targetTab = "Akademik";
             break;
-          case "t": // Alt + T -> Task & Deadline (Tugas & Deadline)
+          case "t":
             targetTab = "Tugas & Deadline";
             break;
-          case "s": // Alt + S -> Thesis supervision (Bimbingan Skripsi)
+          case "s":
             targetTab = "Bimbingan Skripsi";
             break;
-          case "l": // Alt + L -> Learn Space (Ruang Belajar)
+          case "l":
             targetTab = "Ruang Belajar";
             break;
-          case "m": // Alt + M -> Mental Health (Mental Health)
+          case "m":
             targetTab = "Mental Health";
             break;
           default:
@@ -828,13 +808,11 @@ export function AppDashboard() {
     };
   }, []);
 
-  // Overlay Search results when user types globally
   const handleGlobalSearchItemClick = (targetTab: string) => {
     setActiveTab(targetTab);
     setGlobalSearch("");
   };
 
-  // Compile active tab component output
   const renderTabContent = () => {
     switch (activeTab) {
       case "Beranda":
@@ -916,7 +894,6 @@ export function AppDashboard() {
           />
         );
       case "Suara Teks":
-        // Dirender permanen di <main> (lihat di bawah) agar rekaman tidak terputus saat pindah menu
         return null;
       case "Bimbingan Skripsi":
         return (
@@ -950,11 +927,108 @@ export function AppDashboard() {
     }
   };
 
-  // Filter global search overlay items
   const foundTasks = tasks.filter(t => t.title.toLowerCase().includes(globalSearch.toLowerCase()));
   const foundMarket: any[] = [];
 
   const unreadNotificationsCount = notifications.filter(n => !n.isRead).length;
+
+  // Helper render tombol sidebar agar konsisten dengan warna teks fitur lainnya (text-slate-800)
+  const renderSidebarButton = (item: { label: string; icon: any; shortcutKey?: string }) => {
+    const Icon = item.icon;
+    const isActive = activeTab === item.label;
+    const isProfile = item.label === "Profile";
+    const isSuaraTeks = item.label === "Suara Teks";
+
+    let buttonBgStyle = "";
+    if (isActive) {
+      if (isProfile) {
+        buttonBgStyle = "bg-[#FF2D75] text-white border-[#FF2D75]/20 shadow-none";
+      } else if (isSuaraTeks) {
+        buttonBgStyle = "bg-gradient-to-r from-pink-500 via-[#FF2D75] to-rose-600 text-white border-white/30 shadow-none transition-all duration-300";
+      } else {
+        buttonBgStyle = "bg-gradient-to-r from-pink-400 via-[#FF2D75] to-[#db2777] text-white border-white/20 shadow-none";
+      }
+    } else {
+      if (isProfile) {
+        buttonBgStyle = "text-[#0369a1] bg-[#e0f2fe] border-[#bae6fd] hover:border-pink-300 hover:bg-pink-50 hover:text-[#FF2D75] hover:shadow-none";
+      } else if (isSuaraTeks) {
+        buttonBgStyle = "text-slate-800 bg-[#f1f5fb] border-slate-200/60 hover:border-pink-300 hover:bg-pink-50 hover:text-[#FF2D75] shadow-none transition-all duration-300";
+      } else {
+        buttonBgStyle = "text-slate-800 bg-[#f1f5fb] border-slate-200/60 hover:border-pink-300 hover:bg-pink-50 hover:text-[#FF2D75] hover:shadow-none";
+      }
+    }
+
+    return (
+      <button
+        key={item.label}
+        onClick={() => {
+          setActiveTab(item.label);
+          setSidebarOpen(false);
+        }}
+        title={isIconOnly ? (item.shortcutKey ? `${item.label} (${item.shortcutKey})` : item.label) : undefined}
+        style={{
+          borderRadius: "var(--radius-inner)"
+        }}
+        className={`w-full flex items-center ${isIconOnly ? "justify-center px-2 gap-0" : "gap-3 px-3.5"} py-2.5 min-h-11 text-[13px] font-black rounded-inner text-left transition-none cursor-pointer border ${buttonBgStyle} relative overflow-visible`}
+      >
+        <div className="relative flex items-center justify-center shrink-0">
+          <Icon size={isIconOnly ? 18 : 15} className={isActive ? "text-white" : (isProfile ? "text-[#0284c7]" : "text-slate-500")} />
+          {isSuaraTeks && (
+            <Sparkle 
+              size={10} 
+              className={`absolute -top-2.5 -right-2 text-white fill-white animate-twinkle-4point-fast ${
+                isActive 
+                  ? "drop-shadow-[0_0_5px_rgba(255,255,255,0.95)]" 
+                  : "text-pink-500 fill-pink-500"
+              }`}
+            />
+          )}
+        </div>
+        <span 
+          className={`font-display tracking-wide whitespace-nowrap overflow-hidden transition-all duration-200 ease-out ${
+            isExpanded ? "opacity-100 max-w-[150px] translate-x-0 ml-0" : "opacity-0 max-w-0 -translate-x-2 ml-0 pointer-events-none"
+          }`}
+        >
+          {item.label}
+        </span>
+        {isSuaraTeks && (
+          <div className="absolute inset-0 rounded-inner overflow-hidden pointer-events-none">
+            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/15 to-transparent -translate-x-full animate-shimmer-sweep" />
+            
+            <div className="absolute top-1 left-2 animate-float-sparkle-1 opacity-70">
+              <Sparkle size={7} className={isActive ? "text-white fill-white" : "text-pink-400 fill-pink-400"} />
+            </div>
+            <div className="absolute bottom-1 right-2 animate-float-sparkle-2 opacity-60">
+              <Sparkle size={6} className={isActive ? "text-white fill-white" : "text-pink-300 fill-pink-300"} />
+            </div>
+            <div className="absolute top-2 right-4 animate-float-sparkle-3 opacity-85">
+              <Sparkle size={5} className={isActive ? "text-white fill-white" : "text-pink-400 fill-pink-400"} />
+            </div>
+          </div>
+        )}
+        {isSuaraTeks && isExpanded && (
+          <div className="ml-auto flex items-center gap-1 shrink-0 relative z-10">
+            <Sparkle 
+              size={12} 
+              className={`animate-twinkle-4point-fast ${
+                isActive 
+                  ? "text-white fill-white drop-shadow-[0_0_5px_rgba(255,255,255,0.95)]" 
+                  : "text-pink-500 fill-pink-500"
+              }`} 
+            />
+            <Sparkle 
+              size={8} 
+              className={`animate-twinkle-4point-slow opacity-90 ${
+                isActive 
+                  ? "text-white fill-white drop-shadow-[0_0_3px_rgba(255,255,255,0.8)]" 
+                  : "text-pink-400 fill-pink-400"
+              }`} 
+            />
+          </div>
+        )}
+      </button>
+    );
+  };
 
   return (
     <div id="campushub_root" style={{ "--mouse-x": "0", "--mouse-y": "0" } as React.CSSProperties} className="h-[100dvh] max-h-[100dvh] bg-transparent flex font-sans relative overflow-hidden text-slate-800 p-3 md:p-0 md:gap-0">
@@ -962,17 +1036,15 @@ export function AppDashboard() {
       {isReadMode && (
         <div className="fixed inset-0 bg-yellow-500/15 pointer-events-none z-[99999]" />
       )}
-      {/* 3D GLASSMORPHIC ATMOSPHERIC LIGHT BLUE BACKGROUND (RESTORED FULL VIBRANT COLORS) */}
+      {/* 3D GLASSMORPHIC ATMOSPHERIC LIGHT BLUE BACKGROUND (#c9edff DIKEMBALIKAN) */}
       <div className={`absolute inset-0 pointer-events-none overflow-hidden z-10 bg-[#c9edff] ${isBgAnimated ? "" : "[&>div]:hidden"}`}>
-        {/* Soft high-blur beautiful light blue atmospheric cloud color fields */}
         <div className={`absolute top-10 left-10 w-[70vw] h-[55vh] bg-[#38bdf8]/25 rounded-full blur-[130px] transform -translate-x-12 -translate-y-12 ${isBgAnimated ? "animate-float-slow" : ""}`}></div>
         <div className={`absolute bottom-10 right-10 w-[60vw] h-[50vh] bg-[#0ea5e9]/20 rounded-full blur-[120px] transform translate-x-12 translate-y-12 ${isBgAnimated ? "animate-float-medium" : ""}`}></div>
         <div className={`absolute top-1/3 right-1/4 w-[450px] h-[450px] bg-[#bae6fd]/30 rounded-full blur-[100px] ${isBgAnimated ? "animate-pulse" : ""}`}></div>
         <div className="absolute bottom-1/4 left-1/3 w-[300px] h-[300px] bg-[#e0f2fe]/45 rounded-full blur-[90px]"></div>
       </div>
 
-
-      {/* SIDEBAR NAVIGATION PANEL (SMOOTH GLASSY PUFFY DESIGN) */}
+      {/* SIDEBAR NAVIGATION PANEL */}
       <aside 
         id="campushub_sidebar"
         className={`${isExpanded ? "w-[264px] p-4" : "w-[66px] p-2 overflow-x-hidden"} rounded-none bg-white border-0 border-r border-white shadow-[4px_0_30px_rgba(70,140,190,0.14)] flex flex-col justify-between shrink-0 transition-none h-full
@@ -1024,106 +1096,43 @@ export function AppDashboard() {
               )}
             </div>
  
-            {/* Sidebar nav items checklist */}
+            {/* Sidebar Navigation */}
             <nav className={`space-y-2 ${isIconOnly ? "" : "pr-0.5"}`}>
-              {sidebarItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = activeTab === item.label;
-                const isProfile = item.label === "Profile";
-                const isSuaraTeks = item.label === "Suara Teks";
-                
-                let buttonBgStyle = "";
-                if (isActive) {
-                  if (isProfile) {
-                    buttonBgStyle = "bg-[#FF2D75] text-white border-[#FF2D75]/20 shadow-none";
-                  } else if (isSuaraTeks) {
-                    buttonBgStyle = "bg-gradient-to-r from-pink-500 via-[#FF2D75] to-rose-600 text-white border-white/30 shadow-none transition-all duration-300";
-                  } else {
-                    buttonBgStyle = "bg-gradient-to-r from-pink-400 via-[#FF2D75] to-[#db2777] text-white border-white/20 shadow-none";
-                  }
-                } else {
-                  if (isProfile) {
-                    buttonBgStyle = "text-[#0369a1] bg-[#e0f2fe] border-[#bae6fd] hover:border-pink-300 hover:bg-pink-50 hover:text-[#FF2D75] hover:shadow-none";
-                  } else if (isSuaraTeks) {
-                    buttonBgStyle = "text-slate-800 bg-[#f1f5fb] border-slate-200/60 hover:border-pink-300 hover:bg-pink-50 hover:text-[#FF2D75] shadow-none transition-all duration-300";
-                  } else {
-                    buttonBgStyle = "text-slate-800 bg-[#f1f5fb] border-slate-200/60 hover:border-pink-300 hover:bg-pink-50 hover:text-[#FF2D75] hover:shadow-none";
-                  }
-                }
-                
-                return (
-                  <button
-                    key={item.label}
-                    onClick={() => {
-                      setActiveTab(item.label);
-                      setSidebarOpen(false);
-                    }}
-                    title={isIconOnly ? (item.shortcutKey ? `${item.label} (${item.shortcutKey})` : item.label) : undefined}
-                    style={{
-                      borderRadius: "var(--radius-inner)"
-                    }}
-                    className={`w-full flex items-center ${isIconOnly ? "justify-center px-2 gap-0" : "gap-3 px-3.5"} py-2.5 min-h-11 text-[13px] font-black rounded-inner text-left transition-none cursor-pointer border ${buttonBgStyle} relative overflow-visible`}
-                  >
-                    <div className="relative flex items-center justify-center shrink-0">
-                      <Icon size={isIconOnly ? 18 : 15} className={isActive ? "text-white" : (isProfile ? "text-[#0284c7]" : "text-slate-500")} />
-                      {isSuaraTeks && (
-                        <Sparkle 
-                          size={10} 
-                          className={`absolute -top-2.5 -right-2 text-white fill-white animate-twinkle-4point-fast ${
-                            isActive 
-                              ? "drop-shadow-[0_0_5px_rgba(255,255,255,0.95)]" 
-                              : "text-pink-500 fill-pink-500"
-                          }`}
-                        />
-                      )}
-                    </div>
-                    <span 
-                      className={`font-display tracking-wide whitespace-nowrap overflow-hidden transition-all duration-200 ease-out ${
-                        isExpanded ? "opacity-100 max-w-[150px] translate-x-0 ml-0" : "opacity-0 max-w-0 -translate-x-2 ml-0 pointer-events-none"
-                      }`}
-                    >
-                      {item.label}
+              {/* 1. Tombol Suara Teks */}
+              {renderSidebarButton(suaraTeksItem)}
+
+              {/* 2. Header Accordion Personal Space (warna diselaraskan dengan teks fitur lainnya: text-slate-800) */}
+              <button
+                type="button"
+                onClick={() => setIsPersonalSpaceOpen(prev => !prev)}
+                className={`w-full flex items-center gap-1.5 pt-2 pb-1 text-slate-800 font-black text-[13px] cursor-pointer select-none group ${
+                  isIconOnly ? "justify-center" : ""
+                }`}
+                title={isIconOnly ? "Personal Space" : undefined}
+              >
+                <ChevronDown
+                  size={16}
+                  strokeWidth={2.8}
+                  className={`shrink-0 text-slate-800 transition-transform duration-200 ${
+                    isPersonalSpaceOpen ? "rotate-180" : "rotate-0"
+                  }`}
+                />
+                {isExpanded && (
+                  <>
+                    <span className="whitespace-nowrap tracking-tight font-display text-slate-800">
+                      Personal Space
                     </span>
-                    {isSuaraTeks && (
-                      <div className="absolute inset-0 rounded-inner overflow-hidden pointer-events-none">
-                        {/* Shimmer light effect running across */}
-                        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/15 to-transparent -translate-x-full animate-shimmer-sweep" />
-                        
-                        {/* Floating 4-pointed stars */}
-                        <div className="absolute top-1 left-2 animate-float-sparkle-1 opacity-70">
-                          <Sparkle size={7} className={isActive ? "text-white fill-white" : "text-pink-400 fill-pink-400"} />
-                        </div>
-                        <div className="absolute bottom-1 right-2 animate-float-sparkle-2 opacity-60">
-                          <Sparkle size={6} className={isActive ? "text-white fill-white" : "text-pink-300 fill-pink-300"} />
-                        </div>
-                        <div className="absolute top-2 right-4 animate-float-sparkle-3 opacity-85">
-                          <Sparkle size={5} className={isActive ? "text-white fill-white" : "text-pink-400 fill-pink-400"} />
-                        </div>
-                      </div>
-                    )}
-                    {isSuaraTeks && isExpanded && (
-                      <div className="ml-auto flex items-center gap-1 shrink-0 relative z-10">
-                        <Sparkle 
-                          size={12} 
-                          className={`animate-twinkle-4point-fast ${
-                            isActive 
-                              ? "text-white fill-white drop-shadow-[0_0_5px_rgba(255,255,255,0.95)]" 
-                              : "text-pink-500 fill-pink-500"
-                          }`} 
-                        />
-                        <Sparkle 
-                          size={8} 
-                          className={`animate-twinkle-4point-slow opacity-90 ${
-                            isActive 
-                              ? "text-white fill-white drop-shadow-[0_0_3px_rgba(255,255,255,0.8)]" 
-                              : "text-pink-400 fill-pink-400"
-                          }`} 
-                        />
-                      </div>
-                    )}
-                  </button>
-                );
-              })}
+                    <span className="flex-1 h-[2px] bg-slate-800 rounded-full ml-1.5" />
+                  </>
+                )}
+              </button>
+
+              {/* 3. Daftar Menu Personal Space (Collapsible) */}
+              {isPersonalSpaceOpen && (
+                <div className="space-y-2 pt-0.5">
+                  {personalSpaceItems.map((item) => renderSidebarButton(item))}
+                </div>
+              )}
             </nav>
           </div>
 
@@ -1151,7 +1160,7 @@ export function AppDashboard() {
         ></div>
       )}
 
-      {/* CONTENT CANVAS WRAPPER (TOY-BOX REDESIGN) */}
+      {/* CONTENT CANVAS WRAPPER */}
       <div className="flex-1 flex flex-col h-full overflow-hidden relative z-20 md:p-4">
         
         {/* TOP INTERACTIVE BAR */}
@@ -1175,7 +1184,6 @@ export function AppDashboard() {
                 title={isToggleOpen ? "Tutup Sidebar" : "Buka Sidebar"}
               >
                 {isToggleOpen ? (
-                  /* Terbuka: Outline Icon dengan Garis Sidebar dan Panah Menutup (<) */
                   <svg 
                     width="19" 
                     height="19" 
@@ -1191,7 +1199,6 @@ export function AppDashboard() {
                     <polyline points="15 9.5 12.5 12 15 14.5" />
                   </svg>
                 ) : (
-                  /* Tertutup: Fill Icon dengan Blok Solid dan Panah (> / <) */
                   <svg 
                     width="19" 
                     height="19" 
@@ -1216,7 +1223,6 @@ export function AppDashboard() {
                   className="w-full h-11 text-sm pl-10 pr-4 rounded-control border border-sky-200 bg-white focus:outline-hidden focus:border-[#FF2D75] transition-all text-slate-800 font-extrabold"
                 />
 
-                {/* Instant Search Results Dropdown overlay */}
                 {globalSearch !== "" && (
                   <div className="absolute left-0 right-0 top-full mt-2 bg-white border border-slate-100 rounded-2xl shadow-[0_12px_36px_rgba(0,0,0,0.12)] max-h-80 overflow-y-auto z-50 p-4 space-y-3.5 text-xs text-left">
                     <div className="flex justify-between items-center text-xs text-slate-500 font-bold uppercase tracking-wider pb-1 border-b border-slate-100">
@@ -1264,7 +1270,6 @@ export function AppDashboard() {
 
             {/* Notifications bell and user profile settings */}
             <div className="flex items-center gap-4 shrink-0">
-              {/* Notifications Bell with unread badges dropdown */}
               <div className="relative flex items-center gap-2">
                 <button 
                   onClick={() => {
@@ -1283,7 +1288,6 @@ export function AppDashboard() {
 
                 {notificationOpen && (
                   <div className="notification-dropdown-menu absolute right-0 top-full mt-3.5 w-[290px] xs:w-84 max-w-[calc(100vw-32px)] bg-white border border-slate-200/90 rounded-2xl shadow-2xl py-3.5 z-50 text-left text-xs text-slate-700 font-extrabold animate-in fade-in slide-in-from-top-2 duration-150">
-                    {/* Arrow / Triangle pointing up to the notification button */}
                     <div className="absolute -top-2 right-3 w-4 h-4 bg-white border-t border-l border-slate-200/90 rotate-45 rounded-tl-[2px] z-10"></div>
                     
                     <div className="px-4 pb-2.5 border-b border-slate-100 flex justify-between items-center text-xs uppercase font-black text-slate-500 tracking-wider relative z-20">
@@ -1318,7 +1322,6 @@ export function AppDashboard() {
                 )}
               </div>
 
-              {/* User credentials & profile photo with dropdown */}
               <div className="relative rounded-none">
                 <button 
                   onClick={() => {
@@ -1348,7 +1351,6 @@ export function AppDashboard() {
 
                 {profileDropdown && (
                   <div className="profile-dropdown-menu absolute right-0 top-full mt-3.5 w-52 max-w-[calc(100vw-32px)] bg-white border border-slate-200/90 shadow-2xl rounded-2xl py-2.5 z-50 text-left text-xs font-bold text-slate-700 animate-in fade-in slide-in-from-top-2 duration-150">
-                    {/* Arrow / Triangle pointing up to the settings/profile button */}
                     <div className="absolute -top-2 right-4 w-4 h-4 bg-white border-t border-l border-slate-200/90 rotate-45 rounded-tl-[2px] z-10"></div>
                     
                     <div className="relative z-20">
@@ -1449,10 +1451,9 @@ export function AppDashboard() {
           </header>
         )}
 
-        {/* ACTIVE CANVAS MAIN BODY (TOY-BOX REDESIGN) */}
+        {/* ACTIVE CANVAS MAIN BODY */}
         <main className="flex-1 overflow-y-auto p-1 relative z-20 custom-scroll">
           <div className="max-w-7xl mx-auto relative">
-            {/* Suara Teks selalu aktif di latar belakang: hanya disembunyikan saat berada di menu lain */}
             <div className={activeTab === "Suara Teks" ? "block" : "hidden"}>
               <TeksSuaraView 
                 agenda={agenda}
@@ -1471,7 +1472,6 @@ export function AppDashboard() {
           <div 
             className="bg-white border border-slate-200 rounded-panel w-full max-w-md overflow-hidden shadow-2xl relative animate-in zoom-in-95 duration-200"
           >
-            {/* Header with clean slate-focused design */}
             <div className="bg-slate-50 px-6 py-5 border-b border-slate-100 flex justify-between items-center relative">
               <div className="relative z-10 flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-200/70 flex items-center justify-center text-blue-600 shrink-0">
@@ -1494,9 +1494,7 @@ export function AppDashboard() {
               </button>
             </div>
 
-            {/* Form Content */}
             <div className="p-6 space-y-5 bg-white">
-              {/* Mode Switcher */}
               <div className="grid grid-cols-2 p-1 bg-slate-50 rounded-xl border border-slate-250/65">
                 <button
                   type="button"
@@ -1530,7 +1528,6 @@ export function AppDashboard() {
                 </button>
               </div>
 
-              {/* Banner feedback */}
               {authError && (
                 <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-600 font-bold flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-rose-500 animate-ping"></span>
@@ -1616,14 +1613,12 @@ export function AppDashboard() {
                 </button>
               </form>
 
-              {/* Divider */}
               <div className="relative flex py-1 items-center">
                 <div className="flex-grow border-t border-slate-200"></div>
                 <span className="flex-shrink mx-3 text-xs font-bold uppercase tracking-wider text-slate-500 bg-transparent">Atau Masuk Dengan</span>
                 <div className="flex-grow border-t border-slate-200"></div>
               </div>
 
-              {/* Google login button */}
               <button
                 type="button"
                 onClick={handleGoogleLogin}
