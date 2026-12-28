@@ -1101,28 +1101,36 @@ export function AppDashboard() {
               {/* 1. Tombol Suara Teks */}
               {renderSidebarButton(suaraTeksItem)}
 
-              {/* 2. Header Accordion Personal Space (warna diselaraskan dengan teks fitur lainnya: text-slate-800) */}
+              {/* 2. Header Accordion Personal Space (ujung panah & garis rounded) */}
               <button
                 type="button"
                 onClick={() => setIsPersonalSpaceOpen(prev => !prev)}
                 className={`personal-space-toggle w-full flex items-center gap-1.5 pt-2 pb-1 bg-transparent shadow-none border-0 outline-none focus:outline-none focus:ring-0 active:shadow-none active:transform-none text-slate-800 font-black text-[13px] cursor-pointer select-none group ${
-              isIconOnly ? "justify-center" : ""
-                  }`}
-                  title={isIconOnly ? "Personal Space" : undefined}
+                  isIconOnly ? "justify-center" : ""
+                }`}
+                title={isIconOnly ? "Personal Space" : undefined}
               >
-                <ChevronDown
-                  size={16}
-                  strokeWidth={2.8}
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                   className={`shrink-0 text-slate-800 transition-transform duration-200 ${
                     isPersonalSpaceOpen ? "rotate-180" : "rotate-0"
                   }`}
-                />
+                >
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
                 {isExpanded && (
                   <>
                     <span className="whitespace-nowrap tracking-tight font-display text-slate-800">
                       Personal Space
                     </span>
-                    <span className="flex-1 h-[2px] bg-slate-800 rounded-full ml-1.5" />
+                    <span className="flex-1 h-[2.5px] bg-slate-800 rounded-full ml-1.5" />
                   </>
                 )}
               </button>
