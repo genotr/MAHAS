@@ -1105,10 +1105,10 @@ export function AppDashboard() {
               <button
                 type="button"
                 onClick={() => setIsPersonalSpaceOpen(prev => !prev)}
-                className={`w-full flex items-center gap-1.5 pt-2 pb-1 text-slate-800 font-black text-[13px] cursor-pointer select-none group ${
-                  isIconOnly ? "justify-center" : ""
-                }`}
-                title={isIconOnly ? "Personal Space" : undefined}
+                className={`personal-space-toggle w-full flex items-center gap-1.5 pt-2 pb-1 bg-transparent shadow-none border-0 outline-none focus:outline-none focus:ring-0 active:shadow-none active:transform-none text-slate-800 font-black text-[13px] cursor-pointer select-none group ${
+              isIconOnly ? "justify-center" : ""
+                  }`}
+                  title={isIconOnly ? "Personal Space" : undefined}
               >
                 <ChevronDown
                   size={16}

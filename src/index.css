@@ -1329,3 +1329,16 @@ input.hide-native-picker-icon::-webkit-calendar-picker-indicator {
   height: 0 !important;
 }
 
+/* Hilangkan efek bayangan, kotak, dan transform saat Personal Space diklik */
+.personal-space-toggle,
+.personal-space-toggle:hover,
+.personal-space-toggle:focus,
+.personal-space-toggle:active {
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+  outline: none !important;
+  transform: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
