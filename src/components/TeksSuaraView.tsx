@@ -532,6 +532,7 @@ function TeksSuaraView({ agenda, courses = [], onWritingNoteChange }: TeksSuaraV
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedTag, setSelectedTag] = useState("Semua");
   const [selectedNote, setSelectedNote] = useState<CalendarNote | null>(null);
+  const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
 
   // Drag scroll ref
   const dragScrollRefLiveMemo = useRef<HTMLDivElement>(null);
@@ -1646,29 +1647,182 @@ function TeksSuaraView({ agenda, courses = [], onWritingNoteChange }: TeksSuaraV
         </div>
       </div>
 
-      {/* SECTION C: HASIL REKAMAN SUARA */}
+       {/* SECTION C: HASIL REKAMAN SUARA */}
       <div className="space-y-4">
-        <div className="flex justify-between items-center px-1">
-          <h3 className="text-xs font-black text-[#000000] tracking-wider">
-            Daftar Rekaman & Transkrip Suara
-          </h3>
+        {/* Header Daftar + Tombol Switch Tampilan (List / Grid) */}
+        <div className="flex flex-wrap justify-between items-center gap-3 px-1">
+          <div className="flex items-center gap-3">
+            <h3 className="text-xs font-black text-[#000000] tracking-wider">
+              Daftar Rekaman & Transkrip Suara
+            </h3>
+
+              {/* Toggle Tampilan: List (Tabel) & Grid (Kartu) */}
+            <div className="inline-flex items-center gap-1.5">
+              {/* Tombol Tampilan List / Tabel */}
+              <button
+                type="button"
+                onClick={() => setViewMode("table")}
+                aria-label="Tampilan daftar tabel"
+                title="Tampilan daftar (List)"
+                className={`w-8 h-8 rounded-lg flex items-center justify-center border transition-all cursor-pointer ${
+                  viewMode === "table"
+                    ? "bg-[#FF2D75] border-[#FF2D75] text-white shadow-xs"
+                    : "bg-[#FFFFFF] border-slate-200 text-slate-800 hover:bg-slate-50 shadow-2xs"
+                }`}
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <line x1="4" y1="6.5" x2="20" y2="6.5" />
+                  <line x1="4" y1="12" x2="20" y2="12" />
+                  <line x1="4" y1="17.5" x2="20" y2="17.5" />
+                </svg>
+              </button>
+
+              {/* Tombol Tampilan Grid / Kartu */}
+              <button
+                type="button"
+                onClick={() => setViewMode("grid")}
+                aria-label="Tampilan kartu grid"
+                title="Tampilan kartu (Grid)"
+                className={`w-8 h-8 rounded-lg flex items-center justify-center border transition-all cursor-pointer ${
+                  viewMode === "grid"
+                    ? "bg-[#FF2D75] border-[#FF2D75] text-white shadow-xs"
+                    : "bg-[#FFFFFF] border-slate-200 text-slate-800 hover:bg-slate-50 shadow-2xs"
+                }`}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
+                  <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
+                  <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
+                  <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
           <span className="text-xs font-bold text-[#000000]">
             {filteredNotes.length} Catatan Tersimpan
           </span>
         </div>
 
         {filteredNotes.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {filteredNotes.map((note) => (
-              <NoteCard
-                key={note.id}
-                note={note}
-                onOpen={cardOpenNote}
-                onEdit={cardEditNote}
-                onDelete={cardDeleteNote}
-              />
-            ))}
-          </div>
+          viewMode === "grid" ? (
+            /* ===== TAMPILAN LAMA: KARTU GRID ===== */
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {filteredNotes.map((note) => (
+                <NoteCard
+                  key={note.id}
+                  note={note}
+                  onOpen={cardOpenNote}
+                  onEdit={cardEditNote}
+                  onDelete={cardDeleteNote}
+                />
+              ))}
+            </div>
+          ) : (
+            /* ===== TAMPILAN BARU: TABEL DAFTAR ===== */
+            <div className="bg-white rounded-card border border-white shadow-card p-4 md:p-6 overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[860px] border-collapse text-left">
+                  <thead>
+                    <tr className="border-b-2 border-[#FF2D75] text-xs font-bold text-slate-700">
+                      <th className="py-3 pr-3 w-12 align-bottom">No.</th>
+                      <th className="py-3 px-3 align-bottom">Judul catatan</th>
+                      <th className="py-3 px-3 align-bottom">Mata Kuliah</th>
+                      <th className="py-3 px-3 align-bottom whitespace-nowrap">Tanggal</th>
+                      <th className="py-3 px-3 align-bottom">Kategori</th>
+                      <th className="py-3 px-3 align-bottom">Dosen</th>
+                      <th className="py-3 px-3 align-bottom">Isi Catatan</th>
+                      <th className="py-3 pl-3 pr-1 text-center align-bottom">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredNotes.map((note, idx) => {
+                      const tags = note.tags ?? [];
+                      return (
+                        <tr
+                          key={note.id}
+                          onClick={() => cardOpenNote(note)}
+                          className="hover:bg-slate-50/70 transition-colors cursor-pointer align-top"
+                        >
+                          <td className="py-5 pr-3 text-xs font-bold text-slate-700 align-middle">
+                            {idx + 1}
+                          </td>
+                          <td className="py-5 px-3 align-middle">
+                            <p className="text-sm font-extrabold text-slate-900 leading-snug break-words max-w-[180px]">
+                              {note.topic}
+                            </p>
+                          </td>
+                          <td className="py-5 px-3 align-middle">
+                            <p className="text-xs font-bold text-slate-800 leading-snug break-words max-w-[150px]">
+                              {note.courseTitle}
+                            </p>
+                          </td>
+                          <td className="py-5 px-3 text-xs font-bold text-slate-800 whitespace-nowrap align-middle tabular-nums">
+                            {note.date}
+                          </td>
+                          <td className="py-5 px-3 align-middle">
+                            <div className="flex flex-col items-start gap-1.5">
+                              {tags.length > 0 ? (
+                                tags.map((tg) => {
+                                  const lower = tg.toLowerCase();
+                                  const isGreen = lower.includes("aktivitas") || lower.includes("praktikum");
+                                  return (
+                                    <span
+                                      key={tg}
+                                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border whitespace-nowrap ${
+                                        isGreen
+                                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                          : "bg-indigo-50 text-indigo-600 border-indigo-200"
+                                      }`}
+                                    >
+                                      #{tg}
+                                    </span>
+                                  );
+                                })
+                              ) : (
+                                <span className="text-xs text-slate-400">-</span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-5 px-3 align-middle">
+                            <p className="text-xs font-semibold text-slate-800 break-words max-w-[140px]">
+                              {note.lecturerName || "-"}
+                            </p>
+                          </td>
+                          <td className="py-5 px-3 align-middle">
+                            <p className="text-xs font-semibold text-slate-800 leading-snug line-clamp-2 break-words max-w-[230px]">
+                              {note.content}
+                            </p>
+                          </td>
+                          <td
+                            className="py-5 pl-3 pr-1 text-center align-middle"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => cardOpenNote(note)}
+                              className="px-4 py-1.5 rounded-full bg-slate-200/80 hover:bg-[#FF2D75] hover:text-white text-slate-800 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap"
+                            >
+                              Baca
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )
         ) : (
           <div className="flex flex-col items-center justify-center p-8 bg-slate-50/60 border border-dashed border-slate-200 rounded-card text-slate-500 space-y-3 min-h-[300px]">
             <FileText size={48} className="text-slate-300 stroke-1" />
